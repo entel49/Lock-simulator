@@ -47,7 +47,7 @@ function updateUrlParams(chambers) {
     const serializedChambers = encode(crushedChambers);
     let newUrl = window.location.origin + window.location.pathname + "?c=" + serializedChambers;
     console.debug("Updating url to", newUrl);
-    window.history.replaceState({path:newUrl}, "", newUrl);
+    replaceUrl(newUrl);
     History.updateCurrentData(crushedChambers);
 }
 
@@ -56,7 +56,17 @@ function updateUrlParams(chambers) {
  */
 function updateUrlParamsRaw(crushedChambers) {
     let newUrl = window.location.origin + window.location.pathname + "?c=" + encode(crushedChambers);
-    window.history.replaceState({path:newUrl}, "", newUrl);
+    replaceUrl(newUrl);
+}
+
+// Some embedded viewers do not allow changing the address. The lock still
+// works there, it just can't be shared by copying the address.
+function replaceUrl(newUrl) {
+    try {
+        window.history.replaceState({path:newUrl}, "", newUrl);
+    } catch (e) {
+        console.debug("Unable to update url", e);
+    }
 }
 
 function encode(str) {

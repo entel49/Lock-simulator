@@ -373,13 +373,13 @@ function redraw() {
 
     displayRect = new DOMRect(pinRect.x - 20, pinRect.y - 20, pinRect.width + 40, pinRect.height + 40);
 
-    ctx.fillStyle = "grey";
+    ctx.fillStyle = Colors.palette().editorFrame;
     ctx.fillRect(displayRect.x, displayRect.y, displayRect.width, displayRect.height);
 
-    ctx.fillStyle = "white";
+    ctx.fillStyle = Colors.palette().editorPaper;
     ctx.fillRect(pinRect.x, pinRect.y, pinRect.width, pinRect.height);
 
-    ctx.fillStyle = Colors.pinFillColor;
+    ctx.fillStyle = Colors.palette().keyPin;
     ctx.lineWidth = 1;
     ctx.strokeStyle = `rgba(0, 0, 0, .35)`;
     drawPin(currentPin, pinRect.x, pinRect.y, pinRect.width, pinRect.height);
@@ -389,7 +389,7 @@ function redraw() {
     currentPin.points.forEach(point => {
         if (point.lastRenderMetadata) {
             if (i == selectedPointIdx || i == selectedMirroredPointIdx) {
-                ctx.strokeStyle = "black";
+                ctx.strokeStyle = Colors.palette().editorSelected;
                 ctx.lineWidth = 5;
                 ctx.stroke(point.lastRenderMetadata);
             }

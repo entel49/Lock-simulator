@@ -1,3 +1,8 @@
+> **About this fork.** This is a phone-first redesign of [Lock Builder](https://github.com/chestnutzero/pin-planner) by chestnutzero.
+> The physics simulation and the lock link format are the original author's work and are unchanged, so links made on lockbuilder.io open here too.
+> What is different: a Build and Pick mode switch, on-screen tension controls for touch screens, plain-language hints, and light and dark themes.
+> Licensed under GPL-2.0, the same as the original.
+
 # lockbuilder.io
 https://lockbuilder.io
 

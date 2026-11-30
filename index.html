@@ -1,135 +1,201 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
+    <meta charset="utf-8">
     <title>Lock Builder</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./style.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <meta property="og:title" content="Lock Builder" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://lockbuilder.io" />
+    <link rel="stylesheet" href="./style.css">
 </head>
 
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-E8SLC15CHB"></script>
-<script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-
-    gtag('config', 'G-E8SLC15CHB');
-</script>
-
-<body>
-    <canvas id="cl"></canvas>
-
-    <div id="point-options">
-        <label for="x">x:</label>
-        <input type="text" name="x" id="point-x" class="point-specific-input">
-        <label for="y">y:</label>
-        <input type="text" name="y" id="point-y" class="point-specific-input">
-        <label for="point-lock-type">lock to:</label>
-        <select name="point-lock-type" id="point-lock-type" class="point-specific-input">
-            <option value="top" , lvalue="1.0">Top</option>
-            <option value="middle" , lvalue="0.5">Middle</option>
-            <option value="bottom" , lvalue="0.0">Bottom</option>
-            <option value="none">None</option>
-            <option value="custom">Custom</option>
-        </select>
-        <div id="custom-l-input" style="display: none;">
-            <label for="custom-l">lock to height: </label>
-            <input type="text" name="custom-l" id="point-custom-l">
+<body data-mode="build" data-selection="none">
+    <header class="top">
+        <h1>Lock Builder</h1>
+        <div class="modes" role="group" aria-label="Mode">
+            <button type="button" id="mode-build" aria-pressed="true">Build</button>
+            <button type="button" id="mode-pick" aria-pressed="false">Pick</button>
         </div>
-        <button type="button" id="delete-point" class="point-specific-input">Delete</button>
-        <div id="mirroring-control">
-            <label for="mirrored-editor">Symmetrical pin editing</label>
-            <input type="checkbox" name="mirrored-editor" id="mirrored-editor" checked>
-        </div>
-        <button id="close-pin-editor" class="btn">Close</button>
-    </div>
+    </header>
 
-    <div id="planner-options">
-        <div id="metacontrols">
-            <button type="button" id="simulate-all-chambers">Simulate picking!</button>
-            <button type="button" id="undo" disabled>Undo</button>
-            <button type="button" id="redo" disabled>Redo</button>
-            <button type="button" id="reset">Reset</button>
-        </div>
-        <div id="options">
-            <label for="pin-type">Pin type</label>
-            <select name="pin-type" id="pin-type"></select>
-            <label for="milling-type">Chamber milling type</label>
-            <select name="milling-type" id="milling-type"></select>
-            <button id="add-pin" class="btn">Add pin</button>
-            <button type="button" id="add-chamber">Add chamber</button>
-
-            <div id="chamber-selected-options">
-                <button type="button" id="simulate-chamber" class="chamber-specific-btn" disabled>Simulate
-                    chamber!</button>
-                <button type="button" id="delete-chamber" class="chamber-specific-btn" disabled>Delete chamber</button>
-            </div>
-
-            <div id="pin-selected-options">
-                <button type="button" id="edit-pin" class="pin-specific-btn" disabled>Edit pin</button>
-                <button type="button" id="delete-pin" class="pin-specific-btn" disabled>Delete pin</button>
-                <div id="pin-height-control">
-                    <button type="button" id="decrease-pin-height" class="pin-specific-btn" disabled>-</button>
-                    Pin height: <span id="pin-height">n/a</span>
-                    <button type="button" id="increase-pin-height" class="pin-specific-btn" disabled>+</button>
+    <main>
+        <section class="stage" aria-label="Lock">
+            <canvas id="cl"></canvas>
+            <div id="empty-state" hidden>
+                <h2>Your lock is empty</h2>
+                <p>Start from a ready-made lock, or add chambers one at a time below.</p>
+                <div class="row center">
+                    <button type="button" id="sample-standard" class="primary">Starter lock</button>
+                    <button type="button" id="sample-spools">Lock with spools</button>
                 </div>
             </div>
-        </div>
-        <br>
-        <div id="import-export">
-            <button type="button" id="export-pin" class="pin-specific-btn" disabled>Export pin</button>
-            <button type="button" id="import-pin">Import pin</button>
-            <br>
-            <textarea name="pin-def" id="pin-def" cols="30" rows="10"></textarea>
-        </div>
-    </div>
-    <div id="simulator-controls" hidden>
-        <button type="button" id="close-simulator">Exit simulation</button>
-        <label for="mirrored-editor">Lock pin dragging to vertical only</label>
-        <input type="checkbox" name="lock-drag-controls-vertically" id="lock-drag-controls-vertically" checked>
-        <label for="difficulty">Difficulty level</label>
-        <select name="difficulty" id="difficulty"></select>
-        <p>Tension controls:
-        <ul>
-            <li>
-                a: Counter-rotate slowly
-            </li>
-            <li>
-                s: Counter-rotate slightly quicker
-            </li>
-            <li>
-                d: Increase tension strength
-            </li>
-            <li>
-                f: Increase tension strength
-            </li>
-        </ul>
-        You can hold multiple buttons at once to compound their effects.
-        Most of the time, just holding one of a or s will decrease tension a little but not actively counter-rotate.
-        </br>
-        Holding all four at once quickly puts tension at neutral.
-        </br>
-        Float picking: Hold "s" to counter-rotate slightly, then tap "a" carefully to control the tension position.
-        </p>
-    </div>
+        </section>
 
-    <script type="module" src="main.js" type="text/javascript"></script>
+        <p id="hint" aria-live="polite"></p>
+
+        <ul class="legend" aria-label="What the colours mean">
+            <li><span class="swatch key"></span>Key pin</li>
+            <li><span class="swatch driver"></span>Driver pin</li>
+            <li><span class="swatch core"></span>Plug</li>
+            <li><span class="swatch bible"></span>Housing</li>
+            <li><span class="swatch shear"></span>Shear line</li>
+        </ul>
+
+        <!-- Pin shape editor controls -->
+        <div id="point-options" class="panel">
+            <h2>Edit pin shape</h2>
+            <div class="fields">
+                <label for="point-x">Across
+                    <input type="text" inputmode="decimal" name="x" id="point-x" class="point-specific-input">
+                </label>
+                <label for="point-y">Up
+                    <input type="text" inputmode="decimal" name="y" id="point-y" class="point-specific-input">
+                </label>
+                <label for="point-lock-type">When height changes, keep point at
+                    <select name="point-lock-type" id="point-lock-type" class="point-specific-input">
+                        <option value="top" , lvalue="1.0">Top</option>
+                        <option value="middle" , lvalue="0.5">Middle</option>
+                        <option value="bottom" , lvalue="0.0">Bottom</option>
+                        <option value="none">None</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </label>
+                <div id="custom-l-input" style="display: none;">
+                    <label for="point-custom-l">Custom height (0 to 1)
+                        <input type="text" inputmode="decimal" name="custom-l" id="point-custom-l">
+                    </label>
+                </div>
+            </div>
+            <label class="check" id="mirroring-control">
+                <input type="checkbox" name="mirrored-editor" id="mirrored-editor" checked>
+                Keep both sides of the pin the same
+            </label>
+            <div class="row">
+                <button type="button" id="delete-point" class="point-specific-input danger">Delete point</button>
+                <span class="grow"></span>
+                <button type="button" id="close-pin-editor" class="primary">Done</button>
+            </div>
+        </div>
+
+        <!-- Build mode controls -->
+        <div id="planner-options" class="panel">
+            <div class="row" id="metacontrols">
+                <button type="button" id="undo" disabled>Undo</button>
+                <button type="button" id="redo" disabled>Redo</button>
+                <span class="grow"></span>
+                <button type="button" id="reset" class="danger">Clear lock</button>
+            </div>
+
+            <div id="options">
+                <section class="group" id="pin-group">
+                    <h2 id="pin-group-title">New pin</h2>
+                    <div class="row">
+                        <label for="pin-type" class="field grow">Type
+                            <select name="pin-type" id="pin-type"></select>
+                        </label>
+                        <button type="button" id="add-pin" class="primary">Add pin</button>
+                    </div>
+                    <div id="pin-selected-options" class="row selected-only">
+                        <div id="pin-height-control" class="stepper">
+                            <button type="button" id="decrease-pin-height" class="pin-specific-btn" aria-label="Shorter" disabled>&minus;</button>
+                            <span>Height <strong id="pin-height">n/a</strong></span>
+                            <button type="button" id="increase-pin-height" class="pin-specific-btn" aria-label="Taller" disabled>+</button>
+                        </div>
+                        <span class="grow"></span>
+                        <button type="button" id="delete-pin" class="pin-specific-btn danger" disabled>Delete pin</button>
+                    </div>
+                </section>
+
+                <section class="group" id="chamber-group">
+                    <h2 id="chamber-group-title">New chamber</h2>
+                    <div class="row">
+                        <label for="milling-type" class="field grow">Milling
+                            <select name="milling-type" id="milling-type"></select>
+                        </label>
+                        <button type="button" id="add-chamber" class="primary">Add chamber</button>
+                    </div>
+                    <div id="chamber-selected-options" class="row selected-only">
+                        <button type="button" id="simulate-chamber" class="chamber-specific-btn" disabled>Pick this chamber</button>
+                        <span class="grow"></span>
+                        <button type="button" id="delete-chamber" class="chamber-specific-btn danger" disabled>Delete chamber</button>
+                    </div>
+                </section>
+            </div>
+
+            <details class="group" id="advanced">
+                <summary>Advanced</summary>
+                <p class="note">Reshape a pin point by point, or copy a pin design as text to share or reuse it.</p>
+                <div class="row">
+                    <button type="button" id="edit-pin" class="pin-specific-btn" disabled>Edit pin</button>
+                    <button type="button" id="export-pin" class="pin-specific-btn" disabled>Export pin</button>
+                    <button type="button" id="import-pin">Import pin</button>
+                </div>
+                <div id="import-export">
+                    <label for="pin-def">Pin design text
+                        <textarea name="pin-def" id="pin-def" rows="4"></textarea>
+                    </label>
+                </div>
+            </details>
+        </div>
+
+        <!-- Pick mode controls -->
+        <div id="simulator-controls" class="panel" hidden>
+            <section class="group tension">
+                <div class="row">
+                    <h2><label for="tension">Tension</label></h2>
+                    <output id="tension-readout" for="tension">Normal</output>
+                    <span class="grow"></span>
+                    <button type="button" id="tension-reset" class="small">Reset</button>
+                </div>
+                <input type="range" id="tension" min="-100" max="100" step="1" value="0">
+                <div class="scale" aria-hidden="true">
+                    <span>Counter-rotate</span>
+                    <span>Normal</span>
+                    <span>Heavy</span>
+                </div>
+                <div class="row hold">
+                    <button type="button" id="ease-off">Ease off <small>hold</small></button>
+                    <button type="button" id="counter-rotate">Counter-rotate <small>hold</small></button>
+                </div>
+            </section>
+
+            <details class="group" id="pick-options">
+                <summary>Options</summary>
+                <div class="row">
+                    <label for="difficulty" class="field grow">Difficulty (how tight the lock is made)
+                        <select name="difficulty" id="difficulty"></select>
+                    </label>
+                    <button type="button" id="restart-simulator">Start over</button>
+                </div>
+                <label class="check">
+                    <input type="checkbox" name="lock-drag-controls-vertically" id="lock-drag-controls-vertically" checked>
+                    Pins only move straight up and down when dragged
+                </label>
+                <div class="keys">
+                    <h3>Keyboard</h3>
+                    <ul>
+                        <li><kbd>A</kbd> Counter-rotate slowly</li>
+                        <li><kbd>S</kbd> Counter-rotate slightly quicker</li>
+                        <li><kbd>D</kbd> or <kbd>F</kbd> Increase tension</li>
+                    </ul>
+                    <p class="note">Hold several keys at once to combine them. Holding only A or only S eases the
+                        tension a little without counter-rotating. Holding all four quickly puts tension at neutral.
+                        To float pick, hold S, then tap A carefully.</p>
+                </div>
+            </details>
+        </div>
+    </main>
+
+    <footer>
+        Based on <a href="https://github.com/chestnutzero/pin-planner">Lock Builder by chestnutzero</a>.
+        <a href="https://github.com/entel49/lock-simulator">Source on GitHub</a> (GPL-2.0).
+    </footer>
+
     <script src="lib/matter.min.js" type="text/javascript"></script>
     <script src="lib/decomp.min.js" type="text/javascript"></script>
+    <script type="module" src="main.js"></script>
 </body>
-<footer>
-    <a href="https://github.com/chestnutzero/pin-planner">
-        View source on GitHub
-        <img src="images/github-mark.svg" alt="https://github.githubassets.com/assets/GitHub-Mark-ea2971cee799.png"
-            width="16" height="16">
-    </a>
-</footer>
 
 </html>
