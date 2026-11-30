@@ -1,13 +1,10 @@
 import { getChamberWidth } from "../interface/renderer.js";
+import * as Colors from "../interface/colors.js";
 
 const canvas = document.getElementById("cl");
 const ctx = canvas.getContext("2d");
 
 const lockDragControls = document.getElementById("lock-drag-controls-vertically");
-
-const coreHue = 210;
-const bibleHue = (coreHue + 180) % 360;
-const colorOffset = 177;
 
 const chamberPaddingY = 10;
 // Leave a tiny gap between core and bible for realism
@@ -72,6 +69,67 @@ let coreId, bibleId;
 let rotationForceConstraint, pickForceConstraint, mouseConstraint;
 let animationStarted = false;
 let registeredKeyListeners = false;
+// Each run of the animation loop gets a number so an old loop stops when the simulator is reopened
+let animationRunId = 0;
+// Which pin bodies are key pins (the rest are drivers), used for colouring
+let keyPinBodyIds = new Set();
+
+// Tension input. The keyboard keys and the on-screen controls both feed this state,
+// and applyTension() turns it into the pull on the core.
+const tensionKeys = { a: false, s: false, d: false, f: false };
+// -1 (fully counter-rotated) to 0 (normal tension) to 1 (heavy tension)
+let tensionLevel = 0;
+let tensionAnchorX = 0;
+const minTensionStiffness = .0001;
+
+function applyTension() {
+    if (!open || !rotationForceConstraint) {
+        return;
+    }
+    // Easing off moves the pull point back towards the core's resting position and softens the pull.
+    // With the on-screen control at -1 this matches holding "a" and "s" together.
+    let offset = rotationOffset * (1 + Math.min(tensionLevel, 0));
+    let stiffness = rotationForceStiffness + (tensionLevel > 0 ? .004 * tensionLevel : .0003 * tensionLevel);
+    if (tensionKeys.a) {
+        offset -= rotationOffset / 2;
+        stiffness -= .0002;
+    }
+    if (tensionKeys.s) {
+        offset -= rotationOffset / 2;
+        stiffness -= .0001;
+    }
+    if (tensionKeys.d) {
+        stiffness += .002;
+    }
+    if (tensionKeys.f) {
+        stiffness += .002;
+    }
+    rotationForceConstraint.pointB.x = tensionAnchorX + Math.max(0, offset);
+    rotationForceConstraint.stiffness = Math.max(minTensionStiffness, stiffness);
+}
+
+function setTensionKey(key, pressed) {
+    if (key in tensionKeys) {
+        tensionKeys[key] = pressed;
+        applyTension();
+    }
+}
+
+function setTensionLevel(level) {
+    tensionLevel = Math.min(1, Math.max(-1, level));
+    applyTension();
+}
+
+function getTensionLevel() {
+    return tensionLevel;
+}
+
+function releaseTensionKeys() {
+    for (let key in tensionKeys) {
+        tensionKeys[key] = false;
+    }
+    applyTension();
+}
 
 let engine;
 let world;
@@ -341,6 +399,7 @@ function openSimulator(chambers, callback = () => { }, difficultyLevel = null) {
     let allBibles = [];
     let allPins = [];
     let pinsByChamber = {};
+    keyPinBodyIds = new Set();
     for (let chamber of chambers) {
         const [currCore, currBible] = getChamberBodies(chamber);
         allCores.push(currCore);
@@ -349,6 +408,9 @@ function openSimulator(chambers, callback = () => { }, difficultyLevel = null) {
         for (let pin of chamber.pinStack) {
             let pinBody = getPinBody(pin);
             allPins.push(pinBody);
+            if (pinsByChamber[chamber.chamberIdx].length == 0) {
+                keyPinBodyIds.add(pinBody.id);
+            }
             pinsByChamber[chamber.chamberIdx].push(pinBody);
         }
     }
@@ -436,61 +498,22 @@ function openSimulator(chambers, callback = () => { }, difficultyLevel = null) {
         }
     });
 
+    tensionAnchorX = core.position.x;
+    applyTension();
+
     if (!registeredKeyListeners) {
         registeredKeyListeners = true;
         document.addEventListener("keydown", (event) => {
             if (event.repeat) {
                 return;
             }
-            switch (event.key) {
-                case "a":
-                    rotationForceConstraint.pointB.x -= rotationOffset / 2;
-                    rotationForceConstraint.stiffness -= .0002;
-                    // rotationForceConstraint.damping += .005;
-                    break;
-                case "s":
-                    rotationForceConstraint.pointB.x -= rotationOffset / 2;
-                    rotationForceConstraint.stiffness -= .0001;
-                    // rotationForceConstraint.damping += .005;
-                    break;
-                case "d":
-                    // rotationForceConstraint.pointB.x += 75;
-                    // rotationForceConstraint.damping += .005;
-                    rotationForceConstraint.stiffness += .002;
-                    break;
-                case "f":
-                    rotationForceConstraint.stiffness += .002;
-                    // rotationForceConstraint.pointB.x += 75;
-                    // rotationForceConstraint.damping += .005;
-                    // rotationForceConstraint.stiffness += .002;
-                    break;
-            }
+            setTensionKey(event.key, true);
         });
         document.addEventListener("keyup", (event) => {
-            switch (event.key) {
-                case "a":
-                    rotationForceConstraint.pointB.x += rotationOffset / 2;
-                    rotationForceConstraint.stiffness += .0002;
-                    // rotationForceConstraint.damping -= .005;
-                    // rotationForceConstraint.stiffness -= .002;
-                    break;
-                case "s":
-                    rotationForceConstraint.pointB.x += rotationOffset / 2;
-                    rotationForceConstraint.stiffness += .0001;
-                    // rotationForceConstraint.damping -= .005;
-                    break;
-                case "d":
-                    // rotationForceConstraint.pointB.x -= 75;
-                    // rotationForceConstraint.damping -= .005;
-                    rotationForceConstraint.stiffness -= .002;
-                    break;
-                case "f":
-                    // rotationForceConstraint.pointB.x -= 75;
-                    // rotationForceConstraint.damping -= .005;
-                    rotationForceConstraint.stiffness -= .002;
-                    break;
-            }
+            setTensionKey(event.key, false);
         });
+        // A key released while the page is in the background would otherwise stay held
+        window.addEventListener("blur", releaseTensionKeys);
     }
     engine.gravity.y = gravity;
     const bodiesToAdd = [];
@@ -504,6 +527,10 @@ function openSimulator(chambers, callback = () => { }, difficultyLevel = null) {
         let chamberCenterX = (chamber.lastRenderMetadata.left + chamber.lastRenderMetadata.right) / 2;
         let chamberTop = canvas.height - (chamber.lastRenderMetadata.y + chamber.lastRenderMetadata.height);
         let pins = pinsByChamber[chamber.chamberIdx];
+        if (pins.length == 0) {
+            // Nothing for the spring to push on in an empty chamber
+            continue;
+        }
         let springConstraint = Constraint.create({
             bodyA: pins[pins.length - 1],
             pointB: {
@@ -526,8 +553,9 @@ function openSimulator(chambers, callback = () => { }, difficultyLevel = null) {
     if (!animationStarted) {
         animationStarted = true;
         let lastTime;
+        const runId = ++animationRunId;
         (function run(time) {
-            if (!open) {
+            if (!open || runId !== animationRunId) {
                 return;
             }
             window.requestAnimationFrame(run);
@@ -554,22 +582,25 @@ function renderToCanvas() {
 
     var bodies = Composite.allBodies(engine.world);
 
-    ctx.fillStyle = '#fff';
+    const colors = Colors.palette();
+    ctx.fillStyle = colors.cavity;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     for (var i = 0; i < bodies.length; i += 1) {
         const body = bodies[i];
         const decompBodies = getParts(body);
+        const isPin = body.id !== coreId && body.id !== bibleId && !body.isStatic;
 
-        let hue;
         if (body.id == coreId) {
-            hue = coreHue;
+            ctx.fillStyle = colors.core;
         } else if (body.id === bibleId) {
-            hue = bibleHue;
+            ctx.fillStyle = colors.bible;
+        } else if (isPin) {
+            ctx.fillStyle = keyPinBodyIds.has(body.id) ? colors.keyPin : colors.driverPin;
         } else {
-            hue = (i * colorOffset + 90) % 360;
+            // The ground under the core
+            ctx.fillStyle = colors.core;
         }
-        ctx.fillStyle = `hsl(${hue}, 70%, 60%)`;
         ctx.beginPath();
         for (var j = 0; j < decompBodies.length; j += 1) {
             var vertices = decompBodies[j].vertices;
@@ -585,9 +616,6 @@ function renderToCanvas() {
         ctx.closePath();
         ctx.fill();
     }
-
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = '#999';
 }
 
 function getPickHeight() {
@@ -613,6 +641,7 @@ function isOpen() {
 function closeSimulator(executeCallback = true) {
     Engine.clear(engine);
     animationStarted = false;
+    animationRunId++;
     open = false;
     currentChambers = [];
     if (executeCallback) {
@@ -637,4 +666,4 @@ function getDifficultyLevel() {
     return currentLevel;
 }
 
-export default { isOpen, openSimulator, closeSimulator, getPickHeight, setPickHeight, getTensionDist, setTensionDist, setDifficultyLevelAndReload, getDifficultyLevel };
+export default { isOpen, openSimulator, closeSimulator, getPickHeight, setPickHeight, getTensionDist, setTensionDist, setDifficultyLevelAndReload, getDifficultyLevel, setTensionKey, setTensionLevel, getTensionLevel, releaseTensionKeys };

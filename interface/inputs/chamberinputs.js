@@ -1,4 +1,4 @@
-import { setChamberMillingType, getSelectedChamber, addChamber, deleteChamber, redraw, updateUrl, simulateSelectedChamber, simulateAllChambers } from "../../main.js";
+import { setChamberMillingType, getSelectedChamber, addChamber, deleteChamber, redraw, updateUrl, simulateSelectedChamber, loadSampleLock } from "../../main.js";
 import PinFactory from "../../models/pinfactory.js";
 import { Chamber, MillingType } from "../../models/chamber.js";
 import Simulator from "../../simulator/simulator.js";
@@ -25,8 +25,12 @@ export function registerChamberListeners() {
         simulateSelectedChamber();
     });
 
-    document.getElementById("simulate-all-chambers").addEventListener("click", () => {
-        simulateAllChambers();
+    document.getElementById("sample-standard").addEventListener("click", () => {
+        loadSampleLock(["StandardDriver"]);
+    });
+
+    document.getElementById("sample-spools").addEventListener("click", () => {
+        loadSampleLock(["StandardDriver", "Spool"]);
     });
 
     millingTypeSelect.addEventListener("change", () => {

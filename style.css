@@ -1,66 +1,485 @@
+/* Page colours. The lock drawing's own colours live in interface/colors.js. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #f3f5f8;
+  --line: #d9dee6;
+  --ink: #14181f;
+  --muted: #5b6573;
+  --accent: #3b5bdb;
+  --on-accent: #ffffff;
+  --danger: #c92a2a;
+  --key: #e3a21a;
+  --driver: #2a9d8f;
+  --core: #9aa9bd;
+  --bible: #c9d1dc;
+  --shear: #e03131;
+  --radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --surface: #1b1f27;
+    --line: #2e3542;
+    --ink: #eef1f5;
+    --muted: #a3adba;
+    --accent: #8da2fb;
+    --on-accent: #0f1115;
+    --danger: #ff8787;
+    --key: #f0b429;
+    --driver: #3dbfae;
+    --core: #55657c;
+    --bible: #343d4b;
+    --shear: #ff6b6b;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 body {
-    background-color:#d9d9d9;
-    font-family: 'Roboto', sans-serif;
-    text-align: center;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3, p, ul {
+  margin: 0;
+}
+
+h1 {
+  font-size: 18px;
+}
+
+h2 {
+  font-size: 15px;
+}
+
+h3 {
+  font-size: 14px;
+}
+
+/* Header with the Build / Pick switch */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.modes {
+  display: flex;
+  padding: 3px;
+  background: var(--surface);
+  border-radius: 999px;
+}
+
+.modes button {
+  min-width: 76px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-weight: 600;
+}
+
+.modes button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 12px 16px 24px;
+  display: grid;
+  gap: 10px;
+}
+
+/* The lock */
+.stage {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+  line-height: 0;
 }
 
 canvas {
-    /* box-shadow: 1px 1px 4px; */
-    background-color:#2b261d;
-    /* background-color: #ac7e2d; */
+  display: block;
+  width: 100%;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-button, input, textarea {
-  border-width: 5px;
-  border-radius: 0;
-  border-style: solid;
-  background: none;
-  margin: .5em;
-  font-size: 1em;
+#empty-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  line-height: 1.45;
 }
 
-button {
-  height: 2.5em;
+#empty-state h2 {
+  font-size: 20px;
 }
 
-button:disabled {
-  background: none;
-  background-color: #0000;
-  border-style: dotted;
+#empty-state p {
+  color: var(--muted);
+  max-width: 34ch;
 }
 
-button:hover:not(:disabled) {
-  background-color: #e79b18;
-  cursor: pointer;
+#hint {
+  min-height: 2.9em;
+  color: var(--muted);
+  font-size: 15px;
 }
 
-div#point-options {
-  border-width: 5px;
-  border-style: solid;
-  padding-bottom: 10px;
-  padding-top: 10px;
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.swatch.key { background: var(--key); }
+.swatch.driver { background: var(--driver); }
+.swatch.core { background: var(--core); }
+.swatch.bible { background: var(--bible); }
+.swatch.shear { height: 0; border-top: 2px dashed var(--shear); border-radius: 0; }
+
+/* Control panels */
+.panel {
+  display: grid;
+  gap: 10px;
+}
+
+#point-options {
   display: none;
 }
 
-div#point-options > input {
-  max-width: 100px;
+#options {
+  display: grid;
+  gap: 10px;
 }
 
-button#simulate-chamber:not(:disabled), button#simulate-all-chambers {
-  background-color:rgb(130, 226, 130);
+.group {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
 }
 
-button#delete-chamber:not(:disabled) {
-  background-color:rgb(249, 122, 122);
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
 }
-button#delete-pin:not(:disabled) {
-  background-color:rgb(249, 122, 122);
+
+.row.center {
+  justify-content: center;
 }
-button#reset:not(:disabled) {
-  background-color:rgb(249, 122, 122);
+
+.grow {
+  flex: 1 1 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+h2 label {
+  font-size: inherit;
+  color: inherit;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+label.check input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+button, select, input[type="text"], textarea {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+select, input[type="text"], textarea {
+  width: 100%;
+}
+
+textarea {
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+button {
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+button.small {
+  min-height: 36px;
+  font-size: 14px;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+}
+
+button.held {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Rows that only apply to the selected pin or chamber */
+.selected-only {
+  display: none;
+}
+
+body[data-selection="pin"] #pin-selected-options,
+body[data-selection="pin"] #chamber-selected-options,
+body[data-selection="chamber"] #chamber-selected-options {
+  display: flex;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.stepper button {
+  width: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+
+details summary {
+  min-height: 24px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Tension controls */
+.tension h2 {
+  align-self: center;
+}
+
+.tension .row {
+  align-items: center;
+}
+
+#tension-readout {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  touch-action: none;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(to right, var(--line) calc(50% - 1px), var(--muted) calc(50% - 1px), var(--muted) calc(50% + 1px), var(--line) calc(50% + 1px));
+}
+
+input[type="range"]::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(to right, var(--line) calc(50% - 1px), var(--muted) calc(50% - 1px), var(--muted) calc(50% + 1px), var(--line) calc(50% + 1px));
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 34px;
+  height: 34px;
+  margin-top: -12px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hold button {
+  flex: 1 1 140px;
+}
+
+.hold button {
+  padding-block: 6px;
+  line-height: 1.2;
+}
+
+.hold small {
+  display: block;
+  font-weight: 400;
+  opacity: .7;
+}
+
+.keys {
+  display: none;
+  gap: 6px;
+}
+
+.keys ul {
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Keyboard help only where there is likely to be a keyboard */
+@media (hover: hover) and (pointer: fine) {
+  .keys {
+    display: grid;
+  }
+}
+
+/* While picking or reshaping a pin, hide what does not apply */
+body[data-mode="pick"] footer,
+body[data-mode="pick"] .legend,
+body[data-mode="edit"] .legend {
+  display: none;
 }
 
 footer {
-  padding-top: 5%;
-  font-size: .8em;
+  padding: 8px 16px 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+footer a {
+  color: inherit;
 }
